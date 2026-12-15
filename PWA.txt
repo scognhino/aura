@@ -1,0 +1,1 @@
+Pubblicare i file della cartella su hosting statico HTTPS. Aprire il link in Chrome Android e scegliere Installa app o Aggiungi a schermata Home. Il modello richiede WebGPU compatibile e download iniziale. La cache della PWA riguarda solo i file locali, non garantisce AI offline. Memoria separata per dispositivo. Nessuna chiave API richiesta.

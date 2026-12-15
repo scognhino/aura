@@ -1,0 +1,8 @@
+AURA con Qwen locale (versione sperimentale)
+Apri Terminale, digita cd seguito da uno spazio, trascina la cartella aura-app nella finestra e premi Invio.
+Esegui python3 -m http.server 8080 --bind 127.0.0.1
+Apri Chrome su http://localhost:8080
+Al primo messaggio il modello viene scaricato. La cache del sito WebLLM non è necessariamente condivisa.
+Il pulsante Voce attiva la lettura delle risposte. Il microfono può usare servizi online del browser.
+La libreria viene caricata da esm.run; non è garantito l'avvio offline. Nessuna chiave API.
+Testata solo la sintassi JavaScript, non l'esecuzione WebGPU. Il README originale descrive la versione precedente.
