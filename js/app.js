@@ -7,10 +7,25 @@
         send$ = $("#send"), stage = $("#stage"), scroller = $("#scroll"), toastEl = $("#toast"), reset = $("#reset");
   const orbs = document.querySelectorAll(".orb");
 
-  let messages = AuraStorage.load(), busy = false, spoken = false;
+  let messages = AuraStorage.load(), busy = false, spoken = false, voiceMode = false, listening = false, talking = false;
+  function state() {
+    const v = listening ? "listening" : talking ? "speaking" : busy ? "thinking" : "idle";
+    orbs.forEach(o => o.dataset.state = v);
+    $("#voiceStatus").textContent = ({listening:"Ti ascolto…",speaking:"AURA sta parlando",thinking:"AURA sta elaborando…",idle:"Pronta ad ascoltare"})[v];
+  }
+  function mode(v) {
+    voiceMode = v; app.classList.toggle("voice-mode", v);
+    $("#voicePanel").hidden = !v;
+    $("#chatMode").setAttribute("aria-pressed", !v);
+    $("#voiceMode").setAttribute("aria-pressed", v);
+    if(v && !spoken && !speak.disabled) speak.click();
+    render(); state();
+  }
+  $("#chatMode").onclick = () => mode(false);
+  $("#voiceMode").onclick = () => mode(true);
   const speak = $("#speak");
   speak.disabled = !("speechSynthesis" in window);
-  speak.addEventListener("click", () => { spoken = !spoken; speak.textContent = spoken ? "Voce: on" : "Voce: off"; speak.setAttribute("aria-pressed", spoken); if (!spoken) speechSynthesis.cancel(); });
+  speak.addEventListener("click", () => { spoken = !spoken; speak.textContent = spoken ? "Voce: on" : "Voce: off"; speak.setAttribute("aria-pressed", spoken); if (!spoken) { speechSynthesis.cancel(); talking = false; state(); } });
   window.addEventListener("aura-progress", e => { if (busy) { const m = messages[messages.length-1]; if (m && m.role === "aura") { m.text = e.detail; render(); } } });
   const save = () => AuraStorage.save(messages);
   const hhmm = t => new Date(t).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
@@ -46,7 +61,9 @@
       if (m.role !== "system") { const t = document.createElement("time"); t.textContent = hhmm(m.ts); d.append(t); }
       log.append(d);
     }
-    stage.style.display = messages.length ? "none" : "";
+    stage.style.display = messages.length || voiceMode ? "none" : "";
+    const last = [...messages].reverse().find(m => m.role === "aura" || m.role === "system");
+    $("#voiceReply").textContent = last ? last.text : "Tocca il microfono per parlare.";
     scroller.scrollTop = scroller.scrollHeight;
   }
   function add(role, text) { messages.push({ role, text, ts: Date.now() }); save(); render(); }
@@ -55,18 +72,18 @@
     text = text.trim(); if (!text || busy) return;
     add("user", text);
     const p = AuraBrain.active();
-    busy = true; send$.disabled = true;
+    busy = true; state(); send$.disabled = true;
     const m = { role: "aura", text: "…", ts: Date.now() }; if (p.demo) m.demo = true;
     messages.push(m); render();
     const history = messages.filter(x => x !== m && x.role !== "system").slice(-cfg.maxHistory);
     let note = "";
-    try { m.text = await p.respond(history); if (spoken && !p.demo) { const u = new SpeechSynthesisUtterance(m.text); u.lang = cfg.language; speechSynthesis.cancel(); speechSynthesis.speak(u); } }
+    try { m.text = await p.respond(history); if (spoken && !p.demo) { const u = new SpeechSynthesisUtterance(m.text); u.lang = cfg.language; speechSynthesis.cancel(); u.onstart = () => { talking = true; state(); }; u.onend = u.onerror = () => { talking = false; state(); }; speechSynthesis.speak(u); } }
     catch (e) {
       note = e instanceof TypeError ? "Errore di caricamento AI. Controlla la connessione e la compatibilità WebGPU." : (e && e.message) || "Non è stato possibile ottenere una risposta.";
       messages.splice(messages.indexOf(m), 1);
     }
     if (note) messages.push({ role: "system", text: note, ts: Date.now() });
-    save(); busy = false; grow(); render();
+    save(); busy = false; state(); grow(); render();
   }
 
   function grow() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 140) + "px"; send$.disabled = busy || !input.value.trim(); }
@@ -81,7 +98,7 @@
     mic.setAttribute("aria-pressed", v);
     mic.setAttribute("aria-label", v ? "Interrompi l’ascolto" : "Parla con AURA");
     input.placeholder = v ? "Ti ascolto…" : "Scrivi ad AURA";
-    orbs.forEach(o => o.dataset.state = v ? "listening" : "idle");
+    listening = v; state();
   }
   const voice = AuraVoice.supported ? AuraVoice.create({
     lang: cfg.language,
@@ -91,7 +108,7 @@
     onError: toast
   }) : null;
   if (!voice) { mic.disabled = true; mic.title = "Riconoscimento vocale non supportato da questo browser"; }
-  mic.addEventListener("click", () => { if (voice) voice.toggle(); });
+  mic.addEventListener("click", () => { if (voice && !busy) { if (talking) { speechSynthesis.cancel(); talking = false; state(); } voice.toggle(); } });
 
   /* ---------- Interfaccia ---------- */
   const toggle = o => app.classList.toggle("open", o);
