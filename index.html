@@ -14,7 +14,7 @@
 <body>
 <div class="app" id="app">
   <aside class="rail" id="rail" aria-label="Moduli di AURA">
-    <div class="brand"><div class="orb sm" data-state="idle"><i class="glow"></i><i class="ring"></i><i class="core"></i></div><span class="mark">AURA <small>02</small></span></div>
+    <div class="brand"><div class="orb sm" data-state="idle"><i class="glow"></i><i class="ring"></i><i class="core"></i></div><span class="mark">AURA <small>3.0.3</small></span></div>
     <section>
       <h2>Moduli</h2>
       <ul class="mods" id="mods"></ul>
@@ -26,39 +26,90 @@
   <main class="chat">
     <header class="top">
       <button class="ghost menu" id="menu" aria-label="Apri i moduli" aria-controls="rail">☰</button>
-      <div class="brand"><div class="orb sm" data-state="idle"><i class="glow"></i><i class="ring"></i><i class="core"></i></div><span class="mark">AURA <small>02</small></span></div>
+      <div class="brand"><div class="orb sm" data-state="idle"><i class="glow"></i><i class="ring"></i><i class="core"></i></div><span class="mark">AURA <small>3.0.3</small></span></div>
       <span class="sp"></span>
-      <span class="chip" id="brainChip"><span class="dot"></span>Modalità dimostrativa</span>
-      <button class="ghost" id="speak" aria-pressed="false">Voce: off</button><button class="ghost" id="reset">Nuova chat</button>
+      <span class="chip" id="brainChip"><span class="dot"></span>AI non attiva</span>
+      <button class="ghost" id="agendaOpen">Agenda</button><button class="ghost" id="memoryOpen">Memoria</button><button class="ghost" id="voiceSettingsOpen" aria-label="Impostazioni voce">Voce Studio</button><button class="ghost" id="speak" aria-pressed="false">Voce: off</button><button class="ghost" id="reset">Nuova chat</button>
     </header>
-    <div class="demo" id="demo" hidden><b>Modalità dimostrativa.</b> Nessun motore AI è collegato: le risposte di AURA sono segnaposto. Chat, voce e salvataggio funzionano.</div>
+    <div class="demo ai-panel" id="demo">
+      <div><b>Doppio motore locale</b> <span id="aiStatus" role="status">Gemma 4 E2B e Qwen. Il primo download può essere lungo. Agenda e memoria funzionano anche senza il modello.</span></div>
+      <div class="ai-controls"><select id="aiModel" aria-label="Modello AI"><option value="auto">Automatico · Gemma → Qwen</option><option value="balanced" selected>Qwen 1.5B → Qwen 0.5B (consigliato per Mac)</option><option value="gemma">Solo Gemma 4 E2B (richiede molta memoria)</option><option value="light">Solo Qwen 0.5B · leggero</option></select><button id="aiLoad" class="ghost" type="button">Attiva AI</button><button id="aiUnload" class="ghost" type="button" hidden>Disattiva</button></div>
+      <progress id="aiProgress" max="1" value="0" hidden></progress>
+    </div>
 
     <div class="scroll" id="scroll">
       <div class="inner">
         <div class="stage" id="stage">
-          <div class="orb" data-state="idle"><i class="glow"></i><i class="ring"></i><i class="core"></i></div>
-          <div class="eyebrow">ASSISTENTE PERSONALE · 02</div><h1>Come posso aiutarti?</h1>
-          <p>Scrivi un messaggio o tocca il microfono per parlarmi.</p>
+          <button type="button" class="orb orb-action" id="orbAction" data-state="idle" aria-label="Avvia conversazione vocale" aria-pressed="false"><i class="glow"></i><i class="ring"></i><i class="core"></i></button>
+          <h1 id="voiceStatus">Come posso aiutarti?</h1>
+          <p id="voiceHint">Tocca la sfera per parlare, oppure scrivi.</p>
+          <button class="ghost" id="endVoice" hidden>Termina conversazione vocale</button>
         </div>
-        <div id="voicePanel" hidden><div class="orb" data-state="idle"><i class="glow"></i><i class="ring"></i><i class="core"></i></div><h2 id="voiceStatus">Pronta ad ascoltare</h2><p id="voiceReply">Tocca il microfono per parlare.</p></div><div id="log" style="display:contents" aria-live="polite"></div>
+        <div id="log" style="display:contents" aria-live="polite"></div>
       </div>
     </div>
 
     <form class="composer" id="composer" autocomplete="off">
       <div class="row">
         <textarea id="input" rows="1" placeholder="Scrivi ad AURA" aria-label="Messaggio"></textarea>
-        <button class="send" id="send" type="submit" aria-label="Invia messaggio" disabled><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button id="stop" type="button" hidden aria-label="Interrompi risposta">■ Stop</button><button class="send" id="send" type="submit" aria-label="Invia messaggio" disabled><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
         <button class="mic" id="mic" type="button" aria-pressed="false" aria-label="Parla con AURA"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       </div>
-    </form><nav class="dock" aria-label="Modalità"><button id="chatMode" aria-pressed="true">▤ &nbsp; Chat</button><button id="voiceMode" aria-pressed="false">◉ &nbsp; Voce</button></nav>
+    </form>
   </main>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<dialog id="memoryDialog" aria-labelledby="memoryTitle">
+  <header class="memory-header"><h2 id="memoryTitle">Memoria personale</h2><button class="ghost" id="memoryClose" type="button">Chiudi</button></header>
+  <p>Ricordi salvati solo su questo browser, anche dopo aver cancellato una chat. Non inserire password, indirizzi, dati sensibili o credenziali.</p>
+  <form id="memoryForm">
+    <label for="memoryKey">Nome del ricordo</label><input id="memoryKey" maxlength="80" placeholder="Es. squadra del cuore" required>
+    <label for="memoryValue">Informazione</label><textarea id="memoryValue" maxlength="500" rows="2" placeholder="Es. Lazio" required></textarea>
+    <button class="ghost" type="submit">Salva ricordo</button>
+  </form>
+  <p id="memoryFeedback" role="status"></p>
+  <div id="memoryList"></div>
+  <button class="ghost" id="memoryClear" type="button">Elimina tutti i ricordi</button>
+</dialog>
 
+<dialog id="agendaDialog" aria-labelledby="agendaTitle">
+  <header class="memory-header"><h2 id="agendaTitle">Agenda personale</h2><button class="ghost" id="agendaClose" type="button">Chiudi</button></header>
+  <p>Impegni e ricorrenze salvati su questo browser. Puoi modificare una serie completa; Google Calendar non è collegato.</p>
+  <form id="agendaForm">
+    <label for="agendaName">Impegno</label><input id="agendaName" maxlength="120" placeholder="Es. Allenamento di basket" required>
+    <div class="agenda-fields"><div><label for="agendaDate">Giorno</label><input id="agendaDate" type="date" required></div><div><label for="agendaTime">Inizio</label><input id="agendaTime" type="time" required></div></div>
+    <div class="agenda-fields"><div><label for="agendaEnd">Fine (facoltativa)</label><input id="agendaEnd" type="time"></div><div><label for="agendaRepeat">Ripeti</label><select id="agendaRepeat"><option value="none">Mai</option><option value="daily">Ogni giorno</option><option value="weekly">Ogni settimana</option><option value="weekdays">Lunedì–venerdì</option></select></div></div>
+    <button class="ghost" type="submit" id="agendaSave">Aggiungi impegno</button>
+    <button class="ghost" type="button" id="agendaCancel" hidden>Annulla modifica</button>
+  </form>
+  <p id="agendaFeedback" role="status"></p>
+  <div id="agendaList"></div>
+</dialog>
+<dialog id="voiceSettingsDialog" aria-labelledby="voiceSettingsTitle">
+  <header class="memory-header"><h2 id="voiceSettingsTitle">Voice Studio</h2><button class="ghost" id="voiceSettingsClose" type="button">Chiudi</button></header>
+  <p>Isabella è una voce neurale online: il testo da leggere viene inviato a Microsoft. Per evitare questo servizio scegli una voce locale del dispositivo.</p>
+  <form id="voiceSettingsForm">
+    <label for="voiceChoice">Voce</label>
+    <select id="voiceChoice"></select>
+    <label for="voiceRate">Velocità <output id="voiceRateValue">1,0×</output></label>
+    <input id="voiceRate" type="range" min="0.7" max="1.4" step="0.1" value="1">
+    <label for="voicePitch">Tonalità <output id="voicePitchValue">1,0</output></label>
+    <input id="voicePitch" type="range" min="0.7" max="1.4" step="0.1" value="1">
+    <div class="voice-actions"><button class="ghost" id="voicePreview" type="button">Ascolta anteprima</button><button class="ghost" id="voicePreviewStop" type="button">Stop</button></div>
+    <div class="voice-actions"><button class="ghost" id="voiceDefaults" type="button">Ripristina</button><button class="ghost voice-save" type="submit">Salva impostazioni</button></div>
+  </form>
+  <p id="voiceSettingsFeedback" role="status"></p>
+</dialog>
 <script src="js/config.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/memory.js"></script>
+<script src="js/agenda.js"></script>
+<script src="js/personal.js"></script>
 <script src="js/brain.js"></script>
 <script src="js/voice.js"></script>
+<script src="js/voice-settings.js"></script>
+<script src="js/tts.js"></script>
+<script src="js/stream-display.js"></script>
 <script src="js/app.js"></script>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(console.warn);</script>
 </body>

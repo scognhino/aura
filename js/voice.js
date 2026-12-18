@@ -1,30 +1,25 @@
-/* Voce: riconoscimento vocale del browser (Web Speech API). Non esiste in tutti i browser. */
 (() => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const ERRORS = {
-    "not-allowed": "Microfono non autorizzato. Consenti l’accesso al microfono nelle impostazioni del browser.",
-    "service-not-allowed": "Il browser non permette il microfono in questa pagina. Servono HTTPS oppure localhost.",
-    "no-speech": "Non ho sentito nulla. Tocca il microfono e riprova.",
-    "audio-capture": "Nessun microfono trovato su questo dispositivo.",
-    "network": "Il riconoscimento vocale richiede una connessione internet."
-  };
   window.AuraVoice = {
     supported: !!SR,
-    create({ lang, onPartial, onFinal, onState, onError }) {
-      let rec = null, listening = false, finalText = "";
-      function start() {
-        rec = new SR(); rec.lang = lang; rec.interimResults = true; rec.continuous = false; finalText = "";
-        rec.onresult = e => {
-          let interim = ""; finalText = "";
-          for (const r of e.results) { if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
-          onPartial((finalText + interim).trim());
+    create({lang,onPartial,onFinal,onState,onError,onEmpty}) {
+      let rec=null;
+      function start(){
+        if(rec) return;
+        const r=new SR(); rec=r; let text="", failed=false, cancelled=false;
+        r.lang=lang; r.interimResults=true; r.continuous=false;
+        r.onresult=e=>{
+          if(cancelled)return;
+          let interim=""; text="";
+          for(const result of e.results){ if(result.isFinal)text+=result[0].transcript;else interim+=result[0].transcript; }
+          onPartial((text+interim).trim());
         };
-        rec.onerror = e => { if (e.error !== "aborted") onError(ERRORS[e.error] || "Errore del riconoscimento vocale: " + e.error); };
-        rec.onend = () => { listening = false; onState(false); const t = finalText.trim(); if (t) onFinal(t); };
-        try { rec.start(); listening = true; onState(true); }
-        catch (e) { onError("Impossibile avviare il microfono."); onState(false); }
+        r.onerror=e=>{failed=true;if(!cancelled)onError(e.error);};
+        r.onend=()=>{ if(rec!==r)return;rec=null;onState(false);if(!failed&&!cancelled){if(text.trim())onFinal(text.trim());else onEmpty();}};
+        r._cancel=()=>{cancelled=true;try{r.abort();}catch{}};
+        try {r.start();onState(true);}catch(e){rec=null;onState(false);onError(e.message);}
       }
-      return { toggle() { if (listening && rec) rec.stop(); else start(); } };
+      return {start,cancel(){if(rec)rec._cancel();},get active(){return !!rec;}};
     }
   };
 })();
