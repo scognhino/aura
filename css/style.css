@@ -167,3 +167,6 @@ html,body{overflow:hidden} .app{height:100%;height:100dvh;grid-template-columns:
 /* Evita che ogni frammento di testo riavvii uno scroll animato. */
 .scroll{scroll-behavior:auto}
 .app.generating .orb .glow,.app.generating .orb .ring,.app.generating .orb .core{animation-play-state:paused}
+
+/* 3.1 cervelli online */
+.brain{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;display:grid;gap:8px}.brain h3{margin:0}.chk{display:flex;gap:8px;align-items:center}.brain input:not([type=checkbox]){width:100%}.note{color:var(--muted);font-size:.88rem}

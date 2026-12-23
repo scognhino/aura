@@ -2,10 +2,11 @@
 (() => {
   const KEY="aura:voice:v2";
   const ISABELLA="edge:Isabella";
-  const defaults={voiceURI:ISABELLA,rate:1,pitch:1};
+  const canEdge=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const defaults={voiceURI:canEdge?ISABELLA:"",rate:1,pitch:1};
   const clamp=(n,min,max,fallback)=>Number.isFinite(Number(n))?Math.min(max,Math.max(min,Number(n))):fallback;
   function normalize(p={}){
-    return {voiceURI:typeof p.voiceURI==="string"?p.voiceURI:ISABELLA,rate:clamp(p.rate,.7,1.4,1),pitch:clamp(p.pitch,.7,1.4,1)};
+    return {voiceURI:typeof p.voiceURI==="string"&&(canEdge||p.voiceURI!==ISABELLA)?p.voiceURI:defaults.voiceURI,rate:clamp(p.rate,.7,1.4,1),pitch:clamp(p.pitch,.7,1.4,1)};
   }
   function load(){try{return normalize(JSON.parse(localStorage.getItem(KEY)||"{}")||{});}catch{return {...defaults};}}
   function save(p){const v=normalize(p);localStorage.setItem(KEY,JSON.stringify(v));return v;}
@@ -18,5 +19,5 @@
     if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang="it-IT";
     u.rate=settings.rate;u.pitch=settings.pitch;return u;
   }
-  window.AuraVoiceSettings={load,save,list,apply,defaults:{...defaults},ISABELLA};
+  window.AuraVoiceSettings={load,save,list,apply,defaults:{...defaults},ISABELLA,canEdge};
 })();

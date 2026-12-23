@@ -130,8 +130,8 @@
         $("#brainChip").lastChild.textContent="Agenda locale";
         answer=agendaAnswer;
       }else{
-        current.demo=false;current.ai=true;$("#brainChip").lastChild.textContent="AI locale";
-        answer=await AuraBrain.respond(messages.slice(0,-1),(t,n)=>{current.aiName=n;receive(t);},controller.signal);
+        current.demo=false;current.ai=true;$("#brainChip").lastChild.textContent="Cervello AI…";
+        answer=await AuraBrain.respond(messages.slice(0,-1),(t,n)=>{current.aiName=n;$("#brainChip").lastChild.textContent=n;receive(t);},controller.signal);
       }
       if(!controller.signal.aborted){receive(answer);display.flush(answer);speakPart(true);}
     }catch(e){failed=true;cancelSpeech();endSession();if(!target||!current.text||current.text==="…"){messages.pop();currentNode?.remove();}else{current.incomplete=true;updateTag(currentNode,current);}add("system",controller.signal.aborted?"Generazione interrotta.":e.message);}
@@ -142,17 +142,18 @@
   input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!matchMedia("(pointer:coarse)").matches){e.preventDefault();form.requestSubmit();}});
   form.onsubmit=e=>{e.preventDefault();if(busy)return;const t=input.value;input.value="";grow();submit(t);};
   const aiSelect=$("#aiModel"), aiLoad=$("#aiLoad"), aiUnload=$("#aiUnload"), aiStatus=$("#aiStatus"), aiProgress=$("#aiProgress");
-  const mods=[["Chat","Disponibile in locale",true],["Voce","Conversazione su richiesta",true],["Motore AI","Non attivo",false],["Memoria","Ricordi salvati sul dispositivo",true],["Gmail","Non collegata",false],["ClasseViva","Non collegata",false],["Knowunity","Non collegata",false],["FIP Stats","Non collegata",false],["Calendario","Agenda locale attiva",true]];
+  const mods=[["Chat","Disponibile in locale",true],["Voce","Conversazione su richiesta",true],["Motore locale","Non attivo",false],["Memoria","Ricordi salvati sul dispositivo",true],["Gmail","Non collegata",false],["ClasseViva","Non collegata",false],["Knowunity","Non collegata",false],["FIP Stats","Non collegata",false],["Calendario","Agenda locale attiva",true],["Cervelli online","Non configurati",false]];
   function renderMods(){$("#mods").innerHTML=mods.map(([n,d,on])=>`<li class="mod ${on?"on":""}"><span class="dot"></span><span><b>${n}</b></span><small>${d}</small></li>`).join("");}
   renderMods();
-  $("#brainChip").lastChild.textContent="AI non attiva";
+  function refreshBrains(){const n=AuraBrain.activeCount();mods[9]=["Cervelli online",n?n+(n>1?" attivi":" attivo"):(AuraVault.exists()?"Chiavi bloccate":"Non configurati"),n>0];renderMods();if(!busy)$("#brainChip").lastChild.textContent=AuraBrain.idle();}
+  window.addEventListener("aura-brains-changed",refreshBrains);refreshBrains();
   window.addEventListener("aura-ai-state",e=>{
     const {state:st,text,progress,model}=e.detail;
     aiStatus.textContent=text;aiProgress.hidden=st!=="loading";
     if(typeof progress==="number")aiProgress.value=Math.max(0,Math.min(1,progress));else aiProgress.removeAttribute("value");
     aiLoad.hidden=st==="loading"||st==="ready"||st==="generating";aiUnload.hidden=st==="off";aiSelect.disabled=st!=="off";
-    $("#brainChip").lastChild.textContent=st==="ready"?model+" pronto":st==="generating"?model:st==="loading"?"Caricamento "+model:"AI non attiva";
-    mods[2]=["Motore AI",st==="ready"||st==="generating"?model:st==="loading"?"Caricamento":"Non attivo",st==="ready"||st==="generating"];renderMods();
+    $("#brainChip").lastChild.textContent=st==="ready"?model+" pronto":st==="generating"?model:st==="loading"?"Caricamento "+model:AuraBrain.idle();
+    mods[2]=["Motore locale",st==="ready"||st==="generating"?model:st==="loading"?"Caricamento":"Non attivo",st==="ready"||st==="generating"];renderMods();
   });
   aiLoad.onclick=()=>{if(busy)return;if(["auto","gemma"].includes(aiSelect.value)&&!confirm("Gemma 4 E2B necessita di circa 3,8 GB di memoria grafica secondo WebLLM. Il primo download del modello è voluminoso e potrebbe non funzionare su questo Mac. Vuoi provare?"))return;AuraBrain.load(aiSelect.value).catch(()=>{});};
   aiUnload.onclick=()=>{if(busy)controller?.abort();else AuraBrain.reset();};
@@ -207,7 +208,7 @@
   }
   function populateVoices(selected){
     choice.replaceChildren();
-    const edge=document.createElement("option");edge.value=AuraVoiceSettings.ISABELLA;edge.textContent="Isabella · Italiano · Edge TTS (online)";choice.append(edge);
+    if(AuraVoiceSettings.canEdge){const edge=document.createElement("option");edge.value=AuraVoiceSettings.ISABELLA;edge.textContent="Isabella · Italiano · Edge TTS (online)";choice.append(edge);}
     const auto=document.createElement("option");auto.value="";auto.textContent="Automatica (italiano)";choice.append(auto);
     const all=AuraVoiceSettings.list();
     for(const v of all){

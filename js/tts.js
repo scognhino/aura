@@ -23,7 +23,7 @@
       });
     }
     try{
-      if(job.settings.voiceURI===AuraVoiceSettings.ISABELLA){
+      if(job.settings.voiceURI===AuraVoiceSettings.ISABELLA&&AuraVoiceSettings.canEdge){
         // Split long replies without losing text.
         const chunks=job.text.match(/[\s\S]{1,3500}/g)||[];
         for(const text of chunks){

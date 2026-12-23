@@ -14,7 +14,7 @@
 <body>
 <div class="app" id="app">
   <aside class="rail" id="rail" aria-label="Moduli di AURA">
-    <div class="brand"><div class="orb sm" data-state="idle"><i class="glow"></i><i class="ring"></i><i class="core"></i></div><span class="mark">AURA <small>3.0.3</small></span></div>
+    <div class="brand"><div class="orb sm" data-state="idle"><i class="glow"></i><i class="ring"></i><i class="core"></i></div><span class="mark">AURA <small>3.1.0-beta</small></span></div>
     <section>
       <h2>Moduli</h2>
       <ul class="mods" id="mods"></ul>
@@ -26,13 +26,13 @@
   <main class="chat">
     <header class="top">
       <button class="ghost menu" id="menu" aria-label="Apri i moduli" aria-controls="rail">☰</button>
-      <div class="brand"><div class="orb sm" data-state="idle"><i class="glow"></i><i class="ring"></i><i class="core"></i></div><span class="mark">AURA <small>3.0.3</small></span></div>
+      <div class="brand"><div class="orb sm" data-state="idle"><i class="glow"></i><i class="ring"></i><i class="core"></i></div><span class="mark">AURA <small>3.1.0-beta</small></span></div>
       <span class="sp"></span>
       <span class="chip" id="brainChip"><span class="dot"></span>AI non attiva</span>
-      <button class="ghost" id="agendaOpen">Agenda</button><button class="ghost" id="memoryOpen">Memoria</button><button class="ghost" id="voiceSettingsOpen" aria-label="Impostazioni voce">Voce Studio</button><button class="ghost" id="speak" aria-pressed="false">Voce: off</button><button class="ghost" id="reset">Nuova chat</button>
+      <button class="ghost" id="brainsOpen">Cervelli</button><button class="ghost" id="agendaOpen">Agenda</button><button class="ghost" id="memoryOpen">Memoria</button><button class="ghost" id="voiceSettingsOpen" aria-label="Impostazioni voce">Voce Studio</button><button class="ghost" id="speak" aria-pressed="false">Voce: off</button><button class="ghost" id="reset">Nuova chat</button>
     </header>
     <div class="demo ai-panel" id="demo">
-      <div><b>Doppio motore locale</b> <span id="aiStatus" role="status">Gemma 4 E2B e Qwen. Il primo download può essere lungo. Agenda e memoria funzionano anche senza il modello.</span></div>
+      <div><b>Motore locale (ultima riserva)</b> <span id="aiStatus" role="status">Gemma 4 E2B e Qwen. Il primo download può essere lungo. Agenda e memoria funzionano anche senza il modello.</span></div>
       <div class="ai-controls"><select id="aiModel" aria-label="Modello AI"><option value="auto">Automatico · Gemma → Qwen</option><option value="balanced" selected>Qwen 1.5B → Qwen 0.5B (consigliato per Mac)</option><option value="gemma">Solo Gemma 4 E2B (richiede molta memoria)</option><option value="light">Solo Qwen 0.5B · leggero</option></select><button id="aiLoad" class="ghost" type="button">Attiva AI</button><button id="aiUnload" class="ghost" type="button" hidden>Disattiva</button></div>
       <progress id="aiProgress" max="1" value="0" hidden></progress>
     </div>
@@ -59,6 +59,10 @@
   </main>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<dialog id="brainsDialog" aria-labelledby="brainsTitle">
+  <header class="memory-header"><h2 id="brainsTitle">Cervelli online</h2><button class="ghost" id="brainsClose" type="button">Chiudi</button></header>
+  <div id="brainsBody"></div>
+</dialog>
 <dialog id="memoryDialog" aria-labelledby="memoryTitle">
   <header class="memory-header"><h2 id="memoryTitle">Memoria personale</h2><button class="ghost" id="memoryClose" type="button">Chiudi</button></header>
   <p>Ricordi salvati solo su questo browser, anche dopo aver cancellato una chat. Non inserire password, indirizzi, dati sensibili o credenziali.</p>
@@ -105,12 +109,15 @@
 <script src="js/memory.js"></script>
 <script src="js/agenda.js"></script>
 <script src="js/personal.js"></script>
+<script src="js/brain-local.js"></script>
+<script src="js/vault.js"></script>
 <script src="js/brain.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/voice-settings.js"></script>
 <script src="js/tts.js"></script>
 <script src="js/stream-display.js"></script>
 <script src="js/app.js"></script>
+<script src="js/brains-ui.js"></script>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(console.warn);</script>
 </body>
 </html>
